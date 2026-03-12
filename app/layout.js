@@ -1,5 +1,7 @@
 import './globals.css'
+import { ClerkProvider } from '@clerk/nextjs'
 import Navbar from '@/components/Navbar'
+import { LanguageProvider } from '@/lib/LanguageContext'
 
 export const metadata = {
   title: 'Inkdrop — Review Novel & Komik',
@@ -10,8 +12,12 @@ export default function RootLayout({ children }) {
   return (
     <html lang="id">
       <body>
-        <Navbar />
-        {children}
+        <ClerkProvider>
+          <LanguageProvider>
+            <Navbar />
+            {children}
+          </LanguageProvider>
+        </ClerkProvider>
       </body>
     </html>
   )

@@ -1,191 +1,48 @@
 import { supabase } from '@/lib/supabase'
-import ReviewCard from '@/components/ReviewCard'
+import HomeHero from '@/components/HomeHero'
 import Link from 'next/link'
+import ExploreClient from '@/components/ExploreClient'
 
 export default async function HomePage() {
-  const { data: reviews } = await supabase
-    .from('reviews')
-    .select('*')
-    .eq('published', true)
+  const { data: titles } = await supabase
+    .from('titles')
+    .select(`
+      *,
+      formats (
+        id, type, rating_admin, rating_user_avg,
+        rating_user_count, comment_count, published
+      )
+    `)
     .order('created_at', { ascending: false })
     .limit(6)
 
-  const { data: topReviews } = await supabase
-    .from('reviews')
-    .select('*')
-    .eq('published', true)
-    .order('rating', { ascending: false })
+  const { data: topTitles } = await supabase
+    .from('titles')
+    .select(`
+      *,
+      formats (
+        id, type, rating_admin, published
+      )
+    `)
+    .order('created_at', { ascending: false })
     .limit(5)
 
   return (
     <main>
+      {/* Hero */}
+      <HomeHero reviewCount={titles?.length || 0} />
 
-      {/* HERO */}
-      <section className="hero-section">
-
-        {/* LEFT */}
-        <div>
-          {/* Eyebrow */}
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: '8px',
-            background: 'rgba(99,102,241,0.1)',
-            border: '1px solid rgba(99,102,241,0.25)',
-            borderRadius: '100px', padding: '5px 14px',
-            fontFamily: 'JetBrains Mono, monospace',
-            fontSize: '0.7rem', color: '#818cf8',
-            marginBottom: '1.5rem',
-          }}>
-            <span style={{
-              width: '7px', height: '7px', borderRadius: '50%',
-              background: '#10b981', display: 'inline-block',
-            }} />
-            Review terbaru ·{' '}
-            {new Date().toLocaleDateString('id-ID', {
-              day: 'numeric', month: 'long', year: 'numeric'
-            })}
-          </div>
-
-          {/* Title */}
-          <h1 className="hero-title">
-            Temukan<br />
-            <span style={{
-              background: 'linear-gradient(135deg, #6366f1, #a78bfa, #60a5fa)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-            }}>
-              cerita terbaik
-            </span>
-            <br />untukmu
-          </h1>
-
-          {/* Desc */}
-          <p style={{
-            fontSize: '1rem', lineHeight: 1.7,
-            color: '#6b7280', maxWidth: '440px', marginBottom: '2rem',
-          }}>
-            Review jujur novel dan komik dari sudut pandang pembaca sejati —
-            bukan sinopsis, tapi pengalaman membaca yang sesungguhnya.
-          </p>
-
-          {/* Actions */}
-          <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <Link href="/novel" style={{
-              display: 'inline-flex', alignItems: 'center', gap: '8px',
-              background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
-              color: 'white', padding: '12px 24px', borderRadius: '10px',
-              fontSize: '0.9rem', fontWeight: 600, textDecoration: 'none',
-            }}>
-              Jelajahi Review
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path d="M5 12h14M12 5l7 7-7 7"/>
-              </svg>
-            </Link>
-            <Link href="/ranking" style={{
-              display: 'inline-flex', alignItems: 'center', gap: '8px',
-              background: 'transparent', color: '#6b7280',
-              border: '1px solid rgba(255,255,255,0.12)',
-              padding: '12px 24px', borderRadius: '10px',
-              fontSize: '0.9rem', fontWeight: 500, textDecoration: 'none',
-            }}>
-              Lihat Peringkat
-            </Link>
-          </div>
-
-          {/* Stats */}
-          <div style={{
-            display: 'flex', gap: '2rem', marginTop: '2.5rem',
-            paddingTop: '2rem',
-            borderTop: '1px solid rgba(255,255,255,0.06)',
-            flexWrap: 'wrap',
-          }}>
-            {[
-              { num: `${reviews?.length || 0}+`, label: 'Review ditulis' },
-              { num: '12', label: 'Genre tersedia' },
-              { num: '200+', label: 'Komentar aktif' },
-            ].map(stat => (
-              <div key={stat.label}>
-                <div style={{
-                  fontFamily: 'Syne, sans-serif', fontSize: '1.6rem', fontWeight: 800,
-                  background: 'linear-gradient(135deg, #fff, #a5b4fc)',
-                  WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-                }}>
-                  {stat.num}
-                </div>
-                <div style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: '2px' }}>
-                  {stat.label}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* RIGHT — Card Stack */}
-        <div className="hero-visual">
-          <div style={{ position: 'relative', width: '220px', height: '320px' }}>
-            {[
-              {
-                title: 'Bumi Manusia', author: 'Pramoedya A.T.', score: '5.0',
-                color: 'linear-gradient(160deg, #1e1b4b, #4f46e5)',
-                style: { transform: 'rotate(-6deg) translate(-40px, 20px)', zIndex: 1, opacity: 0.6 }
-              },
-              {
-                title: 'Vinland Saga', author: 'Makoto Yukimura', score: '4.9',
-                color: 'linear-gradient(160deg, #064e3b, #059669)',
-                style: { transform: 'rotate(3deg) translate(30px, -10px)', zIndex: 2, opacity: 0.75 }
-              },
-              {
-                title: 'Laut Bercerita', author: 'Leila S. Chudori', score: '5.0',
-                color: 'linear-gradient(160deg, #1e1b4b, #7c3aed)',
-                style: { transform: 'rotate(0deg) translate(-5px, 0)', zIndex: 3 }
-              },
-            ].map((card, i) => (
-              <div key={i} style={{
-                position: 'absolute', width: '200px', height: '290px',
-                borderRadius: '16px', overflow: 'hidden',
-                border: '1px solid rgba(255,255,255,0.12)',
-                background: card.color,
-                ...card.style,
-              }}>
-                <div style={{
-                  position: 'absolute', top: '12px', right: '12px',
-                  background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(8px)',
-                  border: '1px solid rgba(255,255,255,0.15)',
-                  borderRadius: '8px', padding: '4px 10px',
-                  fontFamily: 'JetBrains Mono, monospace',
-                  fontSize: '0.72rem', color: '#f59e0b',
-                }}>
-                  ★ {card.score}
-                </div>
-                <div style={{
-                  position: 'absolute', bottom: '1.2rem',
-                  left: '1.2rem', right: '1.2rem',
-                }}>
-                  <div style={{
-                    fontFamily: 'Syne, sans-serif', fontWeight: 700,
-                    fontSize: '0.95rem', color: 'white', marginBottom: '4px',
-                  }}>
-                    {card.title}
-                  </div>
-                  <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.55)' }}>
-                    {card.author}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* DIVIDER */}
+      {/* Divider */}
       <div style={{
         height: '1px',
         background: 'rgba(255,255,255,0.06)',
         margin: '0 2.5rem',
       }} />
 
-      {/* MAIN LAYOUT */}
+      {/* Main Layout */}
       <div className="main-layout">
 
-        {/* FEED */}
+        {/* Feed */}
         <div>
           <div style={{
             display: 'flex', justifyContent: 'space-between',
@@ -195,9 +52,9 @@ export default async function HomePage() {
               fontFamily: 'Syne, sans-serif',
               fontWeight: 700, fontSize: '1rem',
             }}>
-              Review Terbaru
+              Terbaru
             </span>
-            <Link href="/novel" style={{
+            <Link href="/explore" style={{
               fontFamily: 'JetBrains Mono, monospace',
               fontSize: '0.7rem', color: '#6366f1', textDecoration: 'none',
             }}>
@@ -205,22 +62,20 @@ export default async function HomePage() {
             </Link>
           </div>
 
-          <div className="cards-grid">
-            {reviews?.length === 0 && (
-              <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>
-                Belum ada review.{' '}
-                <Link href="/admin" style={{ color: '#6366f1' }}>
-                  Tambah review pertama!
-                </Link>
-              </p>
-            )}
-            {reviews?.map((review, i) => (
-              <ReviewCard key={review.id} review={review} index={i} />
-            ))}
-          </div>
+          {/* Reuse TitleCard grid dari ExploreClient */}
+          {titles?.length === 0 ? (
+            <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>
+              Belum ada judul.{' '}
+              <Link href="/admin" style={{ color: '#6366f1' }}>
+                Tambah sekarang!
+              </Link>
+            </p>
+          ) : (
+            <HomeTitleGrid titles={titles || []} />
+          )}
         </div>
 
-        {/* SIDEBAR */}
+        {/* Sidebar */}
         <aside style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
 
           {/* Top Ranking */}
@@ -237,15 +92,19 @@ export default async function HomePage() {
               🏆 Peringkat Teratas
             </div>
             <div>
-              {topReviews?.map((review, i) => {
+              {topTitles?.map((title, i) => {
                 const rankColors = ['#f59e0b', '#9ca3af', '#b45309', '#374151', '#374151']
+                const bestFormat = title.formats
+                  ?.filter(f => f.published)
+                  .reduce((best, f) =>
+                    (f.rating_admin || 0) > (best?.rating_admin || 0) ? f : best, null)
                 return (
-                  <Link key={review.id} href={`/review/${review.slug}`}
+                  <Link key={title.id} href={`/title/${title.slug}`}
                     style={{ textDecoration: 'none' }}>
                     <div style={{
                       display: 'flex', alignItems: 'center', gap: '0.8rem',
-                      padding: '0.7rem 1.2rem', cursor: 'pointer',
-                      borderBottom: i < topReviews.length - 1
+                      padding: '0.7rem 1.2rem',
+                      borderBottom: i < topTitles.length - 1
                         ? '1px solid rgba(255,255,255,0.04)' : 'none',
                       transition: 'background 0.15s',
                     }}>
@@ -261,20 +120,20 @@ export default async function HomePage() {
                           fontSize: '0.82rem', fontWeight: 600,
                           color: '#e8eaf0', marginBottom: '2px',
                         }}>
-                          {review.title}
+                          {title.title}
                         </div>
                         <div style={{
                           fontFamily: 'JetBrains Mono, monospace',
                           fontSize: '0.65rem', color: '#6b7280',
                         }}>
-                          {review.type === 'novel' ? 'Novel' : 'Komik'}
+                          {title.formats?.filter(f => f.published).map(f => f.type).join(' · ')}
                         </div>
                       </div>
                       <div style={{
                         fontFamily: 'JetBrains Mono, monospace',
                         fontSize: '0.72rem', color: '#f59e0b',
                       }}>
-                        ★ {review.rating}
+                        {bestFormat ? `★ ${bestFormat.rating_admin}` : '-'}
                       </div>
                     </div>
                   </Link>
@@ -303,16 +162,14 @@ export default async function HomePage() {
               Dapat notifikasi review terbaru langsung di emailmu. Gratis selamanya.
             </div>
             <input
-              type="email"
-              placeholder="emailkamu@gmail.com"
+              type="email" placeholder="emailkamu@gmail.com"
               style={{
-                width: '100%',
-                background: 'rgba(0,0,0,0.3)',
+                width: '100%', background: 'rgba(0,0,0,0.3)',
                 border: '1px solid rgba(255,255,255,0.12)',
                 borderRadius: '8px', padding: '8px 12px',
                 color: '#e8eaf0', fontFamily: 'Outfit, sans-serif',
-                fontSize: '0.8rem', outline: 'none', marginBottom: '0.6rem',
-                display: 'block',
+                fontSize: '0.8rem', outline: 'none',
+                marginBottom: '0.6rem', display: 'block',
               }}
             />
             <button style={{
@@ -324,9 +181,167 @@ export default async function HomePage() {
               Langganan Gratis
             </button>
           </div>
-
         </aside>
       </div>
     </main>
+  )
+}
+
+// Komponen grid khusus homepage (server component)
+function HomeTitleGrid({ titles }) {
+  const coverColors = [
+    'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)',
+    'linear-gradient(135deg, #0f1f0f 0%, #14532d 100%)',
+    'linear-gradient(135deg, #1f0f0f 0%, #7f1d1d 100%)',
+    'linear-gradient(135deg, #0f0f1f 0%, #2e1065 100%)',
+    'linear-gradient(135deg, #1a0f2e 0%, #4c1d95 100%)',
+    'linear-gradient(135deg, #0f1f1f 0%, #134e4a 100%)',
+  ]
+
+  const FORMAT_COLORS = {
+    novel: { bg: 'rgba(99,102,241,0.2)', color: '#a5b4fc', border: 'rgba(99,102,241,0.3)' },
+    manhwa: { bg: 'rgba(16,185,129,0.2)', color: '#6ee7b7', border: 'rgba(16,185,129,0.3)' },
+    manhua: { bg: 'rgba(245,158,11,0.2)', color: '#fcd34d', border: 'rgba(245,158,11,0.3)' },
+    manga: { bg: 'rgba(239,68,68,0.2)', color: '#fca5a5', border: 'rgba(239,68,68,0.3)' },
+    anime: { bg: 'rgba(139,92,246,0.2)', color: '#c4b5fd', border: 'rgba(139,92,246,0.3)' },
+  }
+
+  const FORMAT_LABELS = {
+    novel: 'Novel', manhwa: 'Manhwa',
+    manhua: 'Manhua', manga: 'Manga', anime: 'Anime',
+  }
+
+  return (
+    <div className="cards-grid">
+      {titles.map((title, i) => {
+        const color = coverColors[i % coverColors.length]
+        const publishedFormats = title.formats?.filter(f => f.published) || []
+        const bestFormat = publishedFormats.reduce((best, f) =>
+          (f.rating_admin || 0) > (best?.rating_admin || 0) ? f : best, null)
+        const totalComments = publishedFormats.reduce((sum, f) =>
+          sum + (f.comment_count || 0), 0)
+
+        return (
+          <Link key={title.id} href={`/title/${title.slug}`}
+            style={{ textDecoration: 'none' }}>
+            <div style={{
+              background: '#0f1420',
+              border: '1px solid rgba(255,255,255,0.06)',
+              borderRadius: '14px', overflow: 'hidden',
+            }}>
+              {/* Cover */}
+              <div style={{
+                height: '150px', background: color,
+                display: 'flex', alignItems: 'flex-end',
+                padding: '0.8rem', position: 'relative',
+              }}>
+                <div style={{
+                  position: 'absolute', inset: 0,
+                  background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 60%)',
+                }} />
+                <div style={{
+                  position: 'relative', zIndex: 1,
+                  display: 'flex', gap: '4px', flexWrap: 'wrap',
+                }}>
+                  {publishedFormats.map(f => {
+                    const c = FORMAT_COLORS[f.type]
+                    return (
+                      <span key={f.type} style={{
+                        padding: '2px 7px', borderRadius: '5px',
+                        fontFamily: 'JetBrains Mono, monospace',
+                        fontSize: '0.58rem', fontWeight: 500,
+                        background: c.bg, color: c.color, border: `1px solid ${c.border}`,
+                      }}>
+                        {FORMAT_LABELS[f.type]}
+                      </span>
+                    )
+                  })}
+                </div>
+                {bestFormat && (
+                  <div style={{
+                    position: 'absolute', top: '10px', right: '10px', zIndex: 1,
+                    background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(8px)',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    borderRadius: '7px', padding: '3px 9px',
+                    fontFamily: 'JetBrains Mono, monospace',
+                    fontSize: '0.7rem', color: '#f59e0b',
+                  }}>
+                    ★ {bestFormat.rating_admin}
+                  </div>
+                )}
+              </div>
+
+              {/* Body */}
+              <div style={{ padding: '1rem' }}>
+                {title.genres?.length > 0 && (
+                  <div style={{ marginBottom: '0.4rem' }}>
+                    <span style={{
+                      fontFamily: 'JetBrains Mono, monospace',
+                      fontSize: '0.6rem', color: '#4b5563',
+                      textTransform: 'uppercase',
+                    }}>
+                      {title.genres.slice(0, 2).join(' · ')}
+                    </span>
+                  </div>
+                )}
+                <div style={{
+                  fontFamily: 'Syne, sans-serif', fontWeight: 700,
+                  fontSize: '1rem', lineHeight: 1.3,
+                  marginBottom: '0.8rem', color: '#e8eaf0',
+                }}>
+                  {title.title}
+                </div>
+                <div style={{
+                  display: 'flex', alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                    {publishedFormats.slice(0, 2).map(f => (
+                      <div key={f.type} style={{
+                        display: 'flex', alignItems: 'center', gap: '5px',
+                      }}>
+                        <span style={{
+                          fontFamily: 'JetBrains Mono, monospace',
+                          fontSize: '0.6rem',
+                          color: FORMAT_COLORS[f.type].color,
+                        }}>
+                          {FORMAT_LABELS[f.type]}
+                        </span>
+                        <span style={{ color: '#f59e0b', fontSize: '0.65rem' }}>
+                          {'★'.repeat(Math.round(f.rating_admin || 0))}
+                          {'☆'.repeat(5 - Math.round(f.rating_admin || 0))}
+                        </span>
+                        <span style={{
+                          fontFamily: 'JetBrains Mono, monospace',
+                          fontSize: '0.65rem', color: '#6b7280',
+                        }}>
+                          {f.rating_admin || '-'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{
+                    display: 'flex', alignItems: 'center', gap: '4px',
+                    background: 'rgba(255,255,255,0.04)',
+                    border: '1px solid rgba(255,255,255,0.06)',
+                    borderRadius: '6px', padding: '4px 8px',
+                  }}>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    <span style={{
+                      fontFamily: 'JetBrains Mono, monospace',
+                      fontSize: '0.7rem', color: '#6b7280',
+                    }}>
+                      {totalComments}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Link>
+        )
+      })}
+    </div>
   )
 }

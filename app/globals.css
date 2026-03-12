@@ -260,3 +260,34 @@ body > * { position: relative; z-index: 1; }
   .nav-wrapper { padding: 0 1.5rem; }
   .main-layout { padding: 1rem; }
 }
+
+
+/* Desktop only — hidden on mobile */
+/* .desktop-only {
+  display: flex;
+}
+
+@media (max-width: 768px) {
+  .desktop-only {
+    display: none;
+  }
+} */
+
+@media (max-width: 768px) {
+  .desktop-only { display: none; }
+  .nav-admin-btn { display: none !important; }
+  /* .nav-search-box { display: none !important; } */
+}
+
+/* Mobile searchbox — hidden on desktop */
+.mobile-search {
+  display: none;
+  padding: 0.8rem 1.5rem;
+  background: rgba(8,11,18,0.95);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+@media (max-width: 1023px) {
+  .mobile-search { display: block; }
+  .nav-search-box { display: none !important; }
+}

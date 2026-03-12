@@ -2,22 +2,28 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
+import { useLang } from '@/lib/LanguageContext'
+import LangSwitcher from './LangSwitcher'
+// import { Show, SignInButton, SignUpButton, UserButton, useUser } from '@clerk/nextjs'
+import { Show, SignInButton, UserButton } from '@clerk/nextjs'
+import { useRole } from '@/lib/useRole'
 
 export default function Navbar() {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
+  const { t } = useLang()
+  
+  const { isAdmin } = useRole()
 
   const tabs = [
-    { label: 'Beranda', href: '/' },
-    { label: 'Novel', href: '/novel' },
-    { label: 'Komik', href: '/comic' },
-    { label: 'Peringkat', href: '/ranking' },
+    { label: t('nav_home'), href: '/' },
+    { label: 'Explore', href: '/explore' },
+    { label: t('nav_ranking'), href: '/ranking' },
   ]
 
   return (
     <>
       <nav className="nav-wrapper">
-        {/* Logo */}
         <Link href="/" style={{
           fontFamily: 'Syne, sans-serif', fontWeight: 800, fontSize: '1.4rem',
           background: 'linear-gradient(135deg, #fff 30%, #6366f1)',
@@ -27,7 +33,6 @@ export default function Navbar() {
           inkdrop
         </Link>
 
-        {/* Desktop Tabs */}
         <div className="nav-tabs">
           {tabs.map(tab => (
             <Link key={tab.href} href={tab.href} style={{
@@ -43,30 +48,52 @@ export default function Navbar() {
           ))}
         </div>
 
-        {/* Desktop Right */}
         <div className="nav-right">
           <div className="nav-search-box">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2.5">
               <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
             </svg>
-            <input type="text" placeholder="Cari judul, penulis..." />
+            <input type="text" placeholder={t('nav_search')} />
           </div>
-          <Link href="/admin" className="nav-admin-btn" style={{
-            display: 'flex', alignItems: 'center', gap: '7px',
-            background: '#6366f1', color: 'white',
-            padding: '8px 16px', borderRadius: '8px',
-            fontSize: '0.82rem', fontWeight: 600,
-            textDecoration: 'none', whiteSpace: 'nowrap',
-          }}>
-            + Tambah Review
-          </Link>
 
-          {/* Hamburger */}
-          <button
-            className="nav-hamburger"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle menu"
-          >
+          <div className="desktop-only">
+            <LangSwitcher />
+          </div>
+
+          {/* Desktop — belum login */}
+          <Show when="signed-out">
+            <SignInButton mode="modal">
+              <button style={{
+                background: '#6366f1', color: 'white',
+                padding: '8px 16px', borderRadius: '8px',
+                fontSize: '0.82rem', fontWeight: 600,
+                border: 'none', cursor: 'pointer',
+                fontFamily: 'Outfit, sans-serif',
+              }}>
+                Masuk
+              </button>
+            </SignInButton>
+          </Show>
+
+          {/* Desktop — sudah login */}
+          <Show when="signed-in">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+              {isAdmin && (
+                <Link href="/admin" style={{
+                  background: 'rgba(99,102,241,0.15)',
+                  border: '1px solid rgba(99,102,241,0.3)',
+                  color: '#a5b4fc', padding: '7px 14px',
+                  borderRadius: '8px', fontSize: '0.82rem',
+                  fontWeight: 600, textDecoration: 'none',
+                }}>
+                  + Tambah Review
+                </Link>
+              )}
+              <UserButton />
+            </div>
+          </Show>
+
+          <button className="nav-hamburger" onClick={() => setMenuOpen(!menuOpen)}>
             <span style={{ transform: menuOpen ? 'rotate(45deg) translate(5px, 5px)' : 'none' }} />
             <span style={{ opacity: menuOpen ? 0 : 1 }} />
             <span style={{ transform: menuOpen ? 'rotate(-45deg) translate(5px, -5px)' : 'none' }} />
@@ -77,28 +104,47 @@ export default function Navbar() {
       {/* Mobile Menu */}
       <div className={`nav-mobile-menu ${menuOpen ? 'open' : ''}`}>
         {tabs.map(tab => (
-          <Link
-            key={tab.href}
-            href={tab.href}
+          <Link key={tab.href} href={tab.href}
             className={`nav-mobile-link ${pathname === tab.href ? 'active' : ''}`}
-            onClick={() => setMenuOpen(false)}
-          >
+            onClick={() => setMenuOpen(false)}>
             {tab.label}
           </Link>
         ))}
+
         <div style={{ height: '1px', background: 'rgba(255,255,255,0.06)', margin: '0.5rem 0' }} />
-        <Link
-          href="/admin"
-          onClick={() => setMenuOpen(false)}
-          style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: '#6366f1', color: 'white',
-            padding: '10px', borderRadius: '8px',
-            fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none',
-          }}
-        >
-          + Tambah Review
-        </Link>
+
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <LangSwitcher />
+        </div>
+
+        {/* Mobile — sudah login + admin */}
+        <Show when="signed-in">
+          {isAdmin && (
+            <Link href="/admin" onClick={() => setMenuOpen(false)} style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'rgba(99,102,241,0.15)',
+              border: '1px solid rgba(99,102,241,0.3)',
+              color: '#a5b4fc', padding: '10px', borderRadius: '8px',
+              fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none',
+            }}>
+              + Tambah Review
+            </Link>
+          )}
+        </Show>
+
+        {/* Mobile — belum login */}
+        <Show when="signed-out">
+          <SignInButton mode="modal">
+            <button style={{
+              width: '100%', background: '#6366f1', color: 'white',
+              border: 'none', cursor: 'pointer', padding: '10px',
+              borderRadius: '8px', fontFamily: 'Outfit, sans-serif',
+              fontSize: '0.85rem', fontWeight: 600,
+            }}>
+              Masuk
+            </button>
+          </SignInButton>
+        </Show>
       </div>
     </>
   )

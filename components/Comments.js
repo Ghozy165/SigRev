@@ -1,138 +1,171 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
+import { Show, SignInButton, useUser } from '@clerk/nextjs'
 
-export default function Comments({ reviewId }) {
+export default function Comments({ formatId }) {
+  const { user } = useUser()
   const [comments, setComments] = useState([])
-  const [user, setUser] = useState(null)
   const [newComment, setNewComment] = useState('')
   const [loading, setLoading] = useState(false)
 
-  // Cek user login & ambil komentar saat halaman dibuka
   useEffect(() => {
-    getUser()
     getComments()
-  }, [])
-
-  const getUser = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    setUser(user)
-  }
+  }, [formatId])
 
   const getComments = async () => {
     const { data } = await supabase
       .from('comments')
       .select('*')
-      .eq('review_id', reviewId)
+      .eq('format_id', formatId)
+      .is('parent_id', null)
       .order('created_at', { ascending: false })
     setComments(data || [])
   }
 
-  const handleLogin = async () => {
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.href }
-    })
-  }
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-    setUser(null)
-  }
-
   const handleSubmit = async () => {
-    if (!newComment.trim()) return
+    if (!newComment.trim() || !user) return
     setLoading(true)
-
-    const { error } = await supabase
-      .from('comments')
-      .insert([{
-        review_id: reviewId,
-        user_id: user.id,
-        content: newComment.trim(),
-        user_email: user.email,
-        user_name: user.user_metadata?.full_name || user.email,
-      }])
-
+    const { error } = await supabase.from('comments').insert([{
+      format_id: formatId,
+      user_id: user.id,
+      content: newComment.trim(),
+      user_email: user.primaryEmailAddress?.emailAddress,
+      user_name: user.fullName || user.primaryEmailAddress?.emailAddress,
+    }])
     setLoading(false)
     if (!error) {
       setNewComment('')
       getComments()
-    } else {
-      alert('Gagal kirim komentar: ' + error.message)
     }
   }
 
-  const formatDate = (dateStr) => {
-    return new Date(dateStr).toLocaleDateString('id-ID', {
-      day: 'numeric', month: 'long', year: 'numeric'
-    })
-  }
+  const formatDate = (dateStr) => new Date(dateStr).toLocaleDateString('id-ID', {
+    day: 'numeric', month: 'long', year: 'numeric'
+  })
 
   return (
-    <div className="mt-12 border-t border-gray-800 pt-10">
-      <h2 className="text-xl font-bold mb-6">
-        Komentar <span className="text-gray-500 font-normal">({comments.length})</span>
+    <div style={{
+      marginTop: '2rem',
+      borderTop: '1px solid rgba(255,255,255,0.06)',
+      paddingTop: '2rem',
+    }}>
+      <h2 style={{
+        fontFamily: 'Syne, sans-serif', fontWeight: 700,
+        fontSize: '1.1rem', marginBottom: '1.5rem',
+      }}>
+        Komentar{' '}
+        <span style={{ color: '#6b7280', fontWeight: 400 }}>({comments.length})</span>
       </h2>
 
-      {/* Form komentar */}
-      {user ? (
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm text-gray-400">
-              Login sebagai <span className="text-white">{user.user_metadata?.full_name || user.email}</span>
+      {/* Form — sudah login */}
+      <Show when="signed-in">
+        <div style={{ marginBottom: '2rem' }}>
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: '8px',
+            marginBottom: '0.8rem',
+          }}>
+            {user?.imageUrl && (
+              <img src={user.imageUrl} alt="avatar"
+                style={{ width: '24px', height: '24px', borderRadius: '50%' }} />
+            )}
+            <span style={{ fontSize: '0.82rem', color: '#9ca3af' }}>
+              {user?.fullName || user?.primaryEmailAddress?.emailAddress}
             </span>
-            <button
-              onClick={handleLogout}
-              className="text-xs text-gray-500 hover:text-red-400 transition-colors"
-            >
-              Logout
-            </button>
           </div>
           <textarea
             value={newComment}
-            onChange={(e) => setNewComment(e.target.value)}
+            onChange={e => setNewComment(e.target.value)}
             rows={3}
             placeholder="Tulis komentarmu..."
-            className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-indigo-500 resize-none"
+            style={{
+              width: '100%', background: '#0f1420',
+              border: '1px solid rgba(255,255,255,0.08)',
+              borderRadius: '10px', padding: '12px 16px',
+              color: '#e8eaf0', fontFamily: 'Outfit, sans-serif',
+              fontSize: '0.9rem', outline: 'none', resize: 'none',
+            }}
           />
           <button
             onClick={handleSubmit}
             disabled={loading || !newComment.trim()}
-            className="mt-2 px-6 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-all"
+            style={{
+              marginTop: '0.6rem', padding: '9px 20px',
+              background: loading || !newComment.trim() ? '#1f2937' : '#6366f1',
+              color: loading || !newComment.trim() ? '#4b5563' : 'white',
+              border: 'none', borderRadius: '8px', cursor: 'pointer',
+              fontFamily: 'Outfit, sans-serif',
+              fontSize: '0.85rem', fontWeight: 600,
+            }}
           >
             {loading ? 'Mengirim...' : 'Kirim Komentar'}
           </button>
         </div>
-      ) : (
-        <div className="mb-8 p-5 bg-gray-900 border border-gray-800 rounded-xl text-center">
-          <p className="text-gray-400 mb-3 text-sm">Login untuk meninggalkan komentar</p>
-          <button
-            onClick={handleLogin}
-            className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-lg transition-all"
-          >
-            Masuk dengan Google
-          </button>
+      </Show>
+
+      {/* Prompt login — belum login */}
+      <Show when="signed-out">
+        <div style={{
+          padding: '1.5rem', background: '#0f1420',
+          border: '1px solid rgba(255,255,255,0.06)',
+          borderRadius: '12px', textAlign: 'center', marginBottom: '2rem',
+        }}>
+          <p style={{ color: '#6b7280', fontSize: '0.88rem', marginBottom: '1rem' }}>
+            Login untuk meninggalkan komentar
+          </p>
+          <SignInButton mode="modal">
+            <button style={{
+              padding: '9px 20px', background: '#6366f1', color: 'white',
+              border: 'none', borderRadius: '8px', cursor: 'pointer',
+              fontFamily: 'Outfit, sans-serif',
+              fontSize: '0.85rem', fontWeight: 600,
+            }}>
+              Masuk dengan Google
+            </button>
+          </SignInButton>
         </div>
-      )}
+      </Show>
 
       {/* Daftar komentar */}
-      <div className="flex flex-col gap-4">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         {comments.length === 0 && (
-          <p className="text-gray-500 text-sm">Belum ada komentar. Jadilah yang pertama!</p>
+          <p style={{ color: '#4b5563', fontSize: '0.85rem' }}>
+            Belum ada komentar. Jadilah yang pertama!
+          </p>
         )}
         {comments.map(comment => (
-          <div key={comment.id} className="bg-gray-900 border border-gray-800 rounded-xl p-4">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold">
+          <div key={comment.id} style={{
+            background: '#0f1420',
+            border: '1px solid rgba(255,255,255,0.06)',
+            borderRadius: '12px', padding: '1rem 1.2rem',
+          }}>
+            <div style={{
+              display: 'flex', justifyContent: 'space-between',
+              alignItems: 'center', marginBottom: '0.6rem',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{
+                  width: '28px', height: '28px', borderRadius: '50%',
+                  background: '#6366f1', display: 'flex',
+                  alignItems: 'center', justifyContent: 'center',
+                  fontSize: '0.7rem', fontWeight: 700, color: 'white',
+                }}>
                   {(comment.user_name || 'U')[0].toUpperCase()}
                 </div>
-                <span className="text-sm font-medium">{comment.user_name || 'User'}</span>
+                <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>
+                  {comment.user_name || 'User'}
+                </span>
               </div>
-              <span className="text-xs text-gray-500">{formatDate(comment.created_at)}</span>
+              <span style={{
+                fontFamily: 'JetBrains Mono, monospace',
+                fontSize: '0.68rem', color: '#4b5563',
+              }}>
+                {formatDate(comment.created_at)}
+              </span>
             </div>
-            <p className="text-gray-300 text-sm leading-relaxed">{comment.content}</p>
+            <p style={{ fontSize: '0.88rem', color: '#d1d5db', lineHeight: 1.6 }}>
+              {comment.content}
+            </p>
           </div>
         ))}
       </div>
