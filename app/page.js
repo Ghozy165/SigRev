@@ -21,12 +21,9 @@ export default async function HomePage() {
     <main>
 
       {/* HERO */}
-      <section style={{
-        padding: '4rem 2.5rem 3rem',
-        display: 'grid', gridTemplateColumns: '1fr 1fr',
-        gap: '3rem', alignItems: 'center',
-        maxWidth: '1200px', margin: '0 auto',
-      }}>
+      <section className="hero-section">
+
+        {/* LEFT */}
         <div>
           {/* Eyebrow */}
           <div style={{
@@ -42,15 +39,14 @@ export default async function HomePage() {
               width: '7px', height: '7px', borderRadius: '50%',
               background: '#10b981', display: 'inline-block',
             }} />
-            Review terbaru · {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+            Review terbaru ·{' '}
+            {new Date().toLocaleDateString('id-ID', {
+              day: 'numeric', month: 'long', year: 'numeric'
+            })}
           </div>
 
           {/* Title */}
-          <h1 style={{
-            fontFamily: 'Syne, sans-serif', fontWeight: 800,
-            fontSize: '3.8rem', lineHeight: 1.0,
-            letterSpacing: '-2px', marginBottom: '1.2rem',
-          }}>
+          <h1 className="hero-title">
             Temukan<br />
             <span style={{
               background: 'linear-gradient(135deg, #6366f1, #a78bfa, #60a5fa)',
@@ -66,11 +62,12 @@ export default async function HomePage() {
             fontSize: '1rem', lineHeight: 1.7,
             color: '#6b7280', maxWidth: '440px', marginBottom: '2rem',
           }}>
-            Review jujur novel dan komik dari sudut pandang pembaca sejati — bukan sinopsis, tapi pengalaman membaca yang sesungguhnya.
+            Review jujur novel dan komik dari sudut pandang pembaca sejati —
+            bukan sinopsis, tapi pengalaman membaca yang sesungguhnya.
           </p>
 
           {/* Actions */}
-          <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <Link href="/novel" style={{
               display: 'inline-flex', alignItems: 'center', gap: '8px',
               background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
@@ -96,7 +93,9 @@ export default async function HomePage() {
           {/* Stats */}
           <div style={{
             display: 'flex', gap: '2rem', marginTop: '2.5rem',
-            paddingTop: '2rem', borderTop: '1px solid rgba(255,255,255,0.06)',
+            paddingTop: '2rem',
+            borderTop: '1px solid rgba(255,255,255,0.06)',
+            flexWrap: 'wrap',
           }}>
             {[
               { num: `${reviews?.length || 0}+`, label: 'Review ditulis' },
@@ -105,8 +104,7 @@ export default async function HomePage() {
             ].map(stat => (
               <div key={stat.label}>
                 <div style={{
-                  fontFamily: 'Syne, sans-serif', fontSize: '1.6rem',
-                  fontWeight: 800,
+                  fontFamily: 'Syne, sans-serif', fontSize: '1.6rem', fontWeight: 800,
                   background: 'linear-gradient(135deg, #fff, #a5b4fc)',
                   WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
                 }}>
@@ -120,13 +118,25 @@ export default async function HomePage() {
           </div>
         </div>
 
-        {/* Card Stack Visual */}
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '360px' }}>
+        {/* RIGHT — Card Stack */}
+        <div className="hero-visual">
           <div style={{ position: 'relative', width: '220px', height: '320px' }}>
             {[
-              { title: 'Bumi Manusia', author: 'Pramoedya A.T.', score: '5.0', color: 'linear-gradient(160deg, #1e1b4b, #4f46e5)', style: { transform: 'rotate(-6deg) translate(-40px, 20px)', zIndex: 1, opacity: 0.6 } },
-              { title: 'Vinland Saga', author: 'Makoto Yukimura', score: '4.9', color: 'linear-gradient(160deg, #064e3b, #059669)', style: { transform: 'rotate(3deg) translate(30px, -10px)', zIndex: 2, opacity: 0.75 } },
-              { title: 'Laut Bercerita', author: 'Leila S. Chudori', score: '5.0', color: 'linear-gradient(160deg, #1e1b4b, #7c3aed)', style: { transform: 'rotate(0deg) translate(-5px, 0)', zIndex: 3 } },
+              {
+                title: 'Bumi Manusia', author: 'Pramoedya A.T.', score: '5.0',
+                color: 'linear-gradient(160deg, #1e1b4b, #4f46e5)',
+                style: { transform: 'rotate(-6deg) translate(-40px, 20px)', zIndex: 1, opacity: 0.6 }
+              },
+              {
+                title: 'Vinland Saga', author: 'Makoto Yukimura', score: '4.9',
+                color: 'linear-gradient(160deg, #064e3b, #059669)',
+                style: { transform: 'rotate(3deg) translate(30px, -10px)', zIndex: 2, opacity: 0.75 }
+              },
+              {
+                title: 'Laut Bercerita', author: 'Leila S. Chudori', score: '5.0',
+                color: 'linear-gradient(160deg, #1e1b4b, #7c3aed)',
+                style: { transform: 'rotate(0deg) translate(-5px, 0)', zIndex: 3 }
+              },
             ].map((card, i) => (
               <div key={i} style={{
                 position: 'absolute', width: '200px', height: '290px',
@@ -146,7 +156,8 @@ export default async function HomePage() {
                   ★ {card.score}
                 </div>
                 <div style={{
-                  position: 'absolute', bottom: '1.2rem', left: '1.2rem', right: '1.2rem',
+                  position: 'absolute', bottom: '1.2rem',
+                  left: '1.2rem', right: '1.2rem',
                 }}>
                   <div style={{
                     fontFamily: 'Syne, sans-serif', fontWeight: 700,
@@ -165,40 +176,47 @@ export default async function HomePage() {
       </section>
 
       {/* DIVIDER */}
-      <div style={{ height: '1px', background: 'rgba(255,255,255,0.06)', margin: '0 2.5rem' }} />
+      <div style={{
+        height: '1px',
+        background: 'rgba(255,255,255,0.06)',
+        margin: '0 2.5rem',
+      }} />
 
       {/* MAIN LAYOUT */}
-      <div style={{
-        display: 'grid', gridTemplateColumns: '1fr 300px',
-        gap: '2.5rem', maxWidth: '1200px',
-        margin: '0 auto', padding: '2.5rem',
-      }}>
+      <div className="main-layout">
 
         {/* FEED */}
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.2rem' }}>
-            <span style={{ fontFamily: 'Syne, sans-serif', fontWeight: 700, fontSize: '1rem' }}>
+          <div style={{
+            display: 'flex', justifyContent: 'space-between',
+            alignItems: 'center', marginBottom: '1.2rem',
+          }}>
+            <span style={{
+              fontFamily: 'Syne, sans-serif',
+              fontWeight: 700, fontSize: '1rem',
+            }}>
               Review Terbaru
             </span>
             <Link href="/novel" style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: '0.7rem',
-              color: '#6366f1', textDecoration: 'none',
+              fontFamily: 'JetBrains Mono, monospace',
+              fontSize: '0.7rem', color: '#6366f1', textDecoration: 'none',
             }}>
               lihat semua →
             </Link>
           </div>
 
-          <div style={{
-            display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem',
-          }}>
+          <div className="cards-grid">
+            {reviews?.length === 0 && (
+              <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>
+                Belum ada review.{' '}
+                <Link href="/admin" style={{ color: '#6366f1' }}>
+                  Tambah review pertama!
+                </Link>
+              </p>
+            )}
             {reviews?.map((review, i) => (
               <ReviewCard key={review.id} review={review} index={i} />
             ))}
-            {reviews?.length === 0 && (
-              <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>
-                Belum ada review. <Link href="/admin" style={{ color: '#6366f1' }}>Tambah review pertama!</Link>
-              </p>
-            )}
           </div>
         </div>
 
@@ -207,7 +225,8 @@ export default async function HomePage() {
 
           {/* Top Ranking */}
           <div style={{
-            background: '#0f1420', border: '1px solid rgba(255,255,255,0.06)',
+            background: '#0f1420',
+            border: '1px solid rgba(255,255,255,0.06)',
             borderRadius: '14px', overflow: 'hidden',
           }}>
             <div style={{
@@ -221,11 +240,14 @@ export default async function HomePage() {
               {topReviews?.map((review, i) => {
                 const rankColors = ['#f59e0b', '#9ca3af', '#b45309', '#374151', '#374151']
                 return (
-                  <Link key={review.id} href={`/review/${review.slug}`} style={{ textDecoration: 'none' }}>
+                  <Link key={review.id} href={`/review/${review.slug}`}
+                    style={{ textDecoration: 'none' }}>
                     <div style={{
                       display: 'flex', alignItems: 'center', gap: '0.8rem',
                       padding: '0.7rem 1.2rem', cursor: 'pointer',
-                      borderBottom: i < topReviews.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
+                      borderBottom: i < topReviews.length - 1
+                        ? '1px solid rgba(255,255,255,0.04)' : 'none',
+                      transition: 'background 0.15s',
                     }}>
                       <div style={{
                         fontFamily: 'Syne, sans-serif', fontWeight: 800,
@@ -235,12 +257,15 @@ export default async function HomePage() {
                         {i + 1}
                       </div>
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#e8eaf0', marginBottom: '2px' }}>
+                        <div style={{
+                          fontSize: '0.82rem', fontWeight: 600,
+                          color: '#e8eaf0', marginBottom: '2px',
+                        }}>
                           {review.title}
                         </div>
                         <div style={{
-                          fontSize: '0.65rem',
-                          fontFamily: 'JetBrains Mono, monospace', color: '#6b7280',
+                          fontFamily: 'JetBrains Mono, monospace',
+                          fontSize: '0.65rem', color: '#6b7280',
                         }}>
                           {review.type === 'novel' ? 'Novel' : 'Komik'}
                         </div>
@@ -271,17 +296,23 @@ export default async function HomePage() {
             }}>
               Review Mingguan
             </div>
-            <div style={{ fontSize: '0.75rem', color: '#6b7280', lineHeight: 1.5, marginBottom: '1rem' }}>
+            <div style={{
+              fontSize: '0.75rem', color: '#6b7280',
+              lineHeight: 1.5, marginBottom: '1rem',
+            }}>
               Dapat notifikasi review terbaru langsung di emailmu. Gratis selamanya.
             </div>
             <input
-              type="email" placeholder="emailkamu@gmail.com"
+              type="email"
+              placeholder="emailkamu@gmail.com"
               style={{
-                width: '100%', background: 'rgba(0,0,0,0.3)',
+                width: '100%',
+                background: 'rgba(0,0,0,0.3)',
                 border: '1px solid rgba(255,255,255,0.12)',
                 borderRadius: '8px', padding: '8px 12px',
                 color: '#e8eaf0', fontFamily: 'Outfit, sans-serif',
                 fontSize: '0.8rem', outline: 'none', marginBottom: '0.6rem',
+                display: 'block',
               }}
             />
             <button style={{

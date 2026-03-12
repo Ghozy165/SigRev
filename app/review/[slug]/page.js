@@ -17,7 +17,7 @@ export default async function ReviewPage({ params }) {
                 '☆'.repeat(5 - Math.round(review.rating))
 
   return (
-    <main style={{ maxWidth: '780px', margin: '0 auto', padding: '3rem 2rem' }}>
+    <main className="review-page">
 
       {/* Back */}
       <Link href="/" style={{
@@ -42,7 +42,7 @@ export default async function ReviewPage({ params }) {
       </div>
 
       {/* Title */}
-      <h1 style={{
+      <h1 className="review-title" style={{
         fontFamily: 'Syne, sans-serif', fontWeight: 800,
         fontSize: '3rem', lineHeight: 1.05,
         letterSpacing: '-1px', marginBottom: '0.5rem',

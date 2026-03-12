@@ -81,11 +81,7 @@ export default async function RankingPage() {
           }}>
             ✦ Top 3 Semua Kategori
           </div>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${all.length}, 1fr)`,
-            gap: '1rem',
-          }}>
+          <div className="ranking-top3">
             {all.map((review, i) => {
               const stars = '★'.repeat(Math.round(review.rating)) +
                             '☆'.repeat(5 - Math.round(review.rating))
@@ -179,7 +175,7 @@ export default async function RankingPage() {
       )}
 
       {/* NOVEL & KOMIK SIDE BY SIDE */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+      <div className="ranking-lists">
         <RankingList title="📖 Novel" items={novels} />
         <RankingList title="🎨 Komik" items={comics} />
       </div>
