@@ -291,3 +291,20 @@ body > * { position: relative; z-index: 1; }
   .mobile-search { display: block; }
   .nav-search-box { display: none !important; }
 }
+
+/* Mobile search icon — tampil hanya di mobile */
+.mobile-search-icon {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 1024px) {
+  .mobile-search-icon {
+    display: flex;
+  }
+}

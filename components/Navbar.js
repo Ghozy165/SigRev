@@ -1,18 +1,18 @@
 'use client'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useLang } from '@/lib/LanguageContext'
 import LangSwitcher from './LangSwitcher'
-// import { Show, SignInButton, SignUpButton, UserButton, useUser } from '@clerk/nextjs'
 import { Show, SignInButton, UserButton } from '@clerk/nextjs'
 import { useRole } from '@/lib/useRole'
 
 export default function Navbar() {
   const pathname = usePathname()
+  const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
   const { t } = useLang()
-  
   const { isAdmin } = useRole()
 
   const tabs = [
@@ -20,6 +20,19 @@ export default function Navbar() {
     { label: 'Explore', href: '/explore' },
     { label: t('nav_ranking'), href: '/ranking' },
   ]
+
+  const handleSearch = (e) => {
+    e.preventDefault()
+    if (searchQuery.trim()) {
+      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`)
+      setSearchQuery('')
+      setMenuOpen(false)
+    }
+  }
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === 'Enter') handleSearch(e)
+  }
 
   return (
     <>
@@ -49,18 +62,24 @@ export default function Navbar() {
         </div>
 
         <div className="nav-right">
-          <div className="nav-search-box">
+          {/* Search bar — desktop */}
+          <form onSubmit={handleSearch} className="nav-search-box">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2.5">
               <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
             </svg>
-            <input type="text" placeholder={t('nav_search')} />
-          </div>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              placeholder={t('nav_search')}
+            />
+          </form>
 
           <div className="desktop-only">
             <LangSwitcher />
           </div>
 
-          {/* Desktop — belum login */}
           <Show when="signed-out">
             <SignInButton mode="modal">
               <button style={{
@@ -75,7 +94,6 @@ export default function Navbar() {
             </SignInButton>
           </Show>
 
-          {/* Desktop — sudah login */}
           <Show when="signed-in">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
               {isAdmin && (
@@ -92,6 +110,17 @@ export default function Navbar() {
               <UserButton />
             </div>
           </Show>
+
+          {/* Icon search mobile */}
+          <button
+            className="mobile-search-icon"
+            onClick={() => router.push('/search')}
+            aria-label="Search"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+          </button>
 
           <button className="nav-hamburger" onClick={() => setMenuOpen(!menuOpen)}>
             <span style={{ transform: menuOpen ? 'rotate(45deg) translate(5px, 5px)' : 'none' }} />
@@ -117,7 +146,6 @@ export default function Navbar() {
           <LangSwitcher />
         </div>
 
-        {/* Mobile — sudah login + admin */}
         <Show when="signed-in">
           {isAdmin && (
             <Link href="/admin" onClick={() => setMenuOpen(false)} style={{
@@ -132,7 +160,6 @@ export default function Navbar() {
           )}
         </Show>
 
-        {/* Mobile — belum login */}
         <Show when="signed-out">
           <SignInButton mode="modal">
             <button style={{
