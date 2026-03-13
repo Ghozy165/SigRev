@@ -67,13 +67,27 @@ body > * { position: relative; z-index: 1; }
 }
 
 /* NAVBAR */
-.nav-wrapper {
+/* .nav-wrapper {
   position: sticky; top: 0; z-index: 100;
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 2.5rem; height: 60px;
   background: rgba(8,11,18,0.85);
   backdrop-filter: blur(20px);
   border-bottom: 1px solid rgba(255,255,255,0.06);
+} */
+
+.nav-wrapper {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2.5rem;
+  height: 60px;
+  background: rgb(8, 11, 18);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  isolation: auto;
 }
 
 .nav-tabs {
@@ -308,3 +322,25 @@ body > * { position: relative; z-index: 1; }
     display: flex;
   }
 }
+
+
+/* Force Clerk popup di atas semua elemen */
+html body .cl-rootBox,
+html body .cl-userButtonPopoverRootBox,
+html body .cl-userButtonPopoverCard,
+html body .cl-popoverBox,
+html body [data-floating-ui-portal] {
+  z-index: 999999 !important;
+  isolation: isolate !important;
+}
+
+/* Fix Clerk modal ukuran responsive */
+/* html body .cl-modalContent,
+html body .cl-userProfileModal,
+html body .cl-modalBackdrop .cl-modalContent,
+html body .cl-rootBox .cl-userProfile-root,
+html body .cl-cardBox {
+  max-height: 90vh !important;
+  overflow-y: auto !important;
+  margin: auto !important;
+} */

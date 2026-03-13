@@ -10,15 +10,24 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="id">
-      <body>
-        <ClerkProvider>
+    <ClerkProvider
+      appearance={{
+        variables: {
+          zIndices: {
+            popover: 9999,
+            modal: 9999,
+          }
+        }
+      }}
+    >
+      <html lang="id">
+        <body>
           <LanguageProvider>
             <Navbar />
             {children}
           </LanguageProvider>
-        </ClerkProvider>
-      </body>
-    </html>
+        </body>
+      </html>
+    </ClerkProvider>
   )
 }
