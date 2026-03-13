@@ -23,23 +23,135 @@ const labelStyle = {
   fontFamily: 'JetBrains Mono, monospace',
 }
 
+// Query GraphQL AniList
+const SEARCH_QUERY = `
+query SearchMedia($search: String) {
+  Page(page: 1, perPage: 8) {
+    media(search: $search, type: ANIME) {
+      id title { romaji english native }
+      coverImage { large extraLarge }
+      bannerImage
+      genres
+      description(asHtml: false)
+      format
+      status
+      averageScore
+    }
+  }
+}
+`
+
+const SEARCH_MANGA_QUERY = `
+query SearchManga($search: String) {
+  Page(page: 1, perPage: 8) {
+    media(search: $search, type: MANGA) {
+      id title { romaji english native }
+      coverImage { large extraLarge }
+      genres
+      description(asHtml: false)
+      format
+      status
+      averageScore
+    }
+  }
+}
+`
+
+// Map format AniList ke format kita
+const ANILIST_FORMAT_MAP = {
+  TV: 'anime', TV_SHORT: 'anime', MOVIE: 'anime',
+  SPECIAL: 'anime', OVA: 'anime', ONA: 'anime',
+  MANGA: 'manga', ONE_SHOT: 'manga',
+  NOVEL: 'novel',
+}
+
 export default function AdminPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
-  const [genreInput, setGenreInput] = useState('')
 
-  const [title, setTitle] = useState({
-    title: '', slug: '', synopsis: '', genres: [],
+  // AniList search state
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchType, setSearchType] = useState('ANIME')
+  const [searchResults, setSearchResults] = useState([])
+  const [searching, setSearching] = useState(false)
+  const [selectedMedia, setSelectedMedia] = useState(null)
+
+  // Form state
+  const [titleData, setTitleData] = useState({
+    title: '', slug: '', synopsis: '', genres: [], cover_url: '',
   })
+  const [genreInput, setGenreInput] = useState('')
+  const [formats, setFormats] = useState([])
 
-  const [formats, setFormats] = useState([
-    { type: 'novel', review_body: '', rating_admin: '', enabled: false }
-  ])
+  // Search AniList
+  const handleAnilistSearch = async (e) => {
+    e.preventDefault()
+    if (!searchQuery.trim()) return
+    setSearching(true)
+    setSearchResults([])
+
+    try {
+      const query = searchType === 'ANIME' ? SEARCH_QUERY : SEARCH_MANGA_QUERY
+      const res = await fetch('https://graphql.anilist.co', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, variables: { search: searchQuery } }),
+      })
+      const data = await res.json()
+      const media = data?.data?.Page?.media || []
+      setSearchResults(media)
+    } catch (err) {
+      console.error('AniList error:', err)
+    }
+    setSearching(false)
+  }
+
+  // Pilih media dari hasil search
+  const handleSelectMedia = (media) => {
+    setSelectedMedia(media)
+
+    const title = media.title.english || media.title.romaji || media.title.native
+    const slug = title.toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-').trim()
+
+    // Bersihkan HTML dari description
+    const synopsis = media.description
+      ?.replace(/<[^>]*>/g, '')
+      ?.replace(/&amp;/g, '&')
+      ?.replace(/&lt;/g, '<')
+      ?.replace(/&gt;/g, '>')
+      ?.replace(/&#039;/g, "'")
+      ?.replace(/&quot;/g, '"')
+      ?.slice(0, 500) || ''
+
+    setTitleData({
+      title,
+      slug,
+      synopsis,
+      genres: media.genres?.slice(0, 5) || [],
+      cover_url: media.coverImage?.extraLarge || media.coverImage?.large || '',
+    })
+
+    // Auto-set format berdasarkan tipe media
+    const detectedFormat = ANILIST_FORMAT_MAP[media.format] || 
+      (searchType === 'ANIME' ? 'anime' : 'manga')
+
+    setFormats([{
+      type: detectedFormat,
+      review_body: '',
+      rating_admin: '',
+      enabled: true,
+    }])
+
+    setSearchResults([])
+    setSearchQuery('')
+  }
 
   const handleTitleChange = (e) => {
     const { name, value } = e.target
-    setTitle(prev => {
+    setTitleData(prev => {
       const updated = { ...prev, [name]: value }
       if (name === 'title') {
         updated.slug = value.toLowerCase()
@@ -51,14 +163,14 @@ export default function AdminPage() {
   }
 
   const addGenre = () => {
-    if (genreInput.trim() && !title.genres.includes(genreInput.trim())) {
-      setTitle(prev => ({ ...prev, genres: [...prev.genres, genreInput.trim()] }))
+    if (genreInput.trim() && !titleData.genres.includes(genreInput.trim())) {
+      setTitleData(prev => ({ ...prev, genres: [...prev.genres, genreInput.trim()] }))
       setGenreInput('')
     }
   }
 
   const removeGenre = (g) => {
-    setTitle(prev => ({ ...prev, genres: prev.genres.filter(x => x !== g) }))
+    setTitleData(prev => ({ ...prev, genres: prev.genres.filter(x => x !== g) }))
   }
 
   const toggleFormat = (type) => {
@@ -80,7 +192,7 @@ export default function AdminPage() {
 
   const handleSubmit = async () => {
     const enabledFormats = formats.filter(f => f.enabled)
-    if (!title.title || !title.slug) {
+    if (!titleData.title || !titleData.slug) {
       alert('Judul dan slug wajib diisi!')
       return
     }
@@ -91,14 +203,14 @@ export default function AdminPage() {
 
     setLoading(true)
 
-    // Insert judul
-    const { data: titleData, error: titleError } = await supabase
+    const { data: inserted, error: titleError } = await supabase
       .from('titles')
       .insert([{
-        title: title.title,
-        slug: title.slug,
-        synopsis: title.synopsis,
-        genres: title.genres,
+        title: titleData.title,
+        slug: titleData.slug,
+        synopsis: titleData.synopsis,
+        genres: titleData.genres,
+        cover_url: titleData.cover_url,
       }])
       .select()
       .single()
@@ -109,9 +221,8 @@ export default function AdminPage() {
       return
     }
 
-    // Insert format-format yang dipilih
     const formatInserts = enabledFormats.map(f => ({
-      title_id: titleData.id,
+      title_id: inserted.id,
       type: f.type,
       review_body: f.review_body,
       rating_admin: parseFloat(f.rating_admin) || null,
@@ -119,8 +230,7 @@ export default function AdminPage() {
     }))
 
     const { error: formatError } = await supabase
-      .from('formats')
-      .insert(formatInserts)
+      .from('formats').insert(formatInserts)
 
     setLoading(false)
 
@@ -136,7 +246,10 @@ export default function AdminPage() {
     return (
       <main style={{ maxWidth: '600px', margin: '0 auto', padding: '4rem 2rem', textAlign: 'center' }}>
         <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>✅</div>
-        <h2 style={{ fontFamily: 'Syne, sans-serif', fontWeight: 800, fontSize: '1.5rem', marginBottom: '0.5rem' }}>
+        <h2 style={{
+          fontFamily: 'Syne, sans-serif', fontWeight: 800,
+          fontSize: '1.5rem', marginBottom: '0.5rem',
+        }}>
           Berhasil Ditambahkan!
         </h2>
         <p style={{ color: '#6b7280' }}>Mengalihkan ke halaman explore...</p>
@@ -152,17 +265,212 @@ export default function AdminPage() {
       }}>
         Tambah Judul
       </h1>
-      <p style={{ color: '#6b7280', marginBottom: '2.5rem', fontSize: '0.9rem' }}>
-        Satu judul bisa memiliki beberapa format sekaligus
+      <p style={{ color: '#6b7280', marginBottom: '2rem', fontSize: '0.9rem' }}>
+        Cari judul dari AniList atau isi manual
       </p>
 
+      {/* AniList Search */}
+      <div style={{
+        background: 'linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.05))',
+        border: '1px solid rgba(99,102,241,0.2)',
+        borderRadius: '14px', padding: '1.4rem',
+        marginBottom: '2rem',
+      }}>
+        <div style={{
+          fontFamily: 'JetBrains Mono, monospace',
+          fontSize: '0.65rem', color: '#818cf8',
+          textTransform: 'uppercase', letterSpacing: '1px',
+          marginBottom: '1rem',
+        }}>
+          🔍 Cari dari AniList
+        </div>
+
+        {/* Toggle Anime/Manga */}
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.8rem' }}>
+          {['ANIME', 'MANGA'].map(type => (
+            <button key={type} onClick={() => setSearchType(type)} style={{
+              padding: '5px 16px', borderRadius: '100px', cursor: 'pointer',
+              border: `1px solid ${searchType === type ? 'rgba(99,102,241,0.5)' : 'rgba(255,255,255,0.08)'}`,
+              background: searchType === type ? 'rgba(99,102,241,0.2)' : 'transparent',
+              color: searchType === type ? '#a5b4fc' : '#6b7280',
+              fontFamily: 'Outfit, sans-serif', fontSize: '0.78rem', fontWeight: 500,
+            }}>
+              {type === 'ANIME' ? '🎬 Anime' : '📚 Manga / Novel'}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleAnilistSearch} style={{ display: 'flex', gap: '0.5rem' }}>
+          <input
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder={`Cari ${searchType === 'ANIME' ? 'anime' : 'manga/novel/manhwa'}...`}
+            style={{ ...inputStyle, flex: 1 }}
+          />
+          <button type="submit" disabled={searching} style={{
+            padding: '10px 20px', background: '#6366f1', color: 'white',
+            border: 'none', borderRadius: '10px', cursor: 'pointer',
+            fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', fontWeight: 600,
+            whiteSpace: 'nowrap',
+          }}>
+            {searching ? '...' : 'Cari'}
+          </button>
+        </form>
+
+        {/* Hasil Search */}
+        {searchResults.length > 0 && (
+          <div style={{
+            marginTop: '1rem',
+            display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+            gap: '0.8rem', maxHeight: '400px', overflowY: 'auto',
+          }}>
+            {searchResults.map(media => (
+              <div
+                key={media.id}
+                onClick={() => handleSelectMedia(media)}
+                style={{
+                  cursor: 'pointer', borderRadius: '10px', overflow: 'hidden',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  background: '#0a0e1a', transition: 'all 0.2s',
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.borderColor = 'rgba(99,102,241,0.5)'
+                  e.currentTarget.style.transform = 'translateY(-2px)'
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'
+                  e.currentTarget.style.transform = 'translateY(0)'
+                }}
+              >
+                {/* Cover */}
+                <div style={{
+                  height: '160px', overflow: 'hidden',
+                  background: 'linear-gradient(135deg, #0f172a, #1e3a5f)',
+                }}>
+                  {media.coverImage?.large && (
+                    <img
+                      src={media.coverImage.large}
+                      alt={media.title.romaji}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  )}
+                </div>
+                {/* Info */}
+                <div style={{ padding: '0.6rem' }}>
+                  <div style={{
+                    fontFamily: 'Syne, sans-serif', fontWeight: 700,
+                    fontSize: '0.75rem', color: '#e8eaf0',
+                    lineHeight: 1.3, marginBottom: '4px',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                  }}>
+                    {media.title.english || media.title.romaji}
+                  </div>
+                  <div style={{
+                    fontFamily: 'JetBrains Mono, monospace',
+                    fontSize: '0.6rem', color: '#6b7280',
+                  }}>
+                    {media.format} · {media.averageScore ? `★ ${(media.averageScore / 20).toFixed(1)}` : 'N/A'}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Selected media preview */}
+        {selectedMedia && (
+          <div style={{
+            marginTop: '1rem', padding: '0.8rem',
+            background: 'rgba(99,102,241,0.1)',
+            border: '1px solid rgba(99,102,241,0.3)',
+            borderRadius: '10px',
+            display: 'flex', alignItems: 'center', gap: '0.8rem',
+          }}>
+            {selectedMedia.coverImage?.large && (
+              <img
+                src={selectedMedia.coverImage.large}
+                alt={selectedMedia.title.romaji}
+                style={{ width: '40px', height: '55px', objectFit: 'cover', borderRadius: '6px' }}
+              />
+            )}
+            <div>
+              <div style={{
+                fontFamily: 'Syne, sans-serif', fontWeight: 700,
+                fontSize: '0.85rem', color: '#a5b4fc',
+              }}>
+                ✓ {selectedMedia.title.english || selectedMedia.title.romaji}
+              </div>
+              <div style={{
+                fontFamily: 'JetBrains Mono, monospace',
+                fontSize: '0.62rem', color: '#6b7280',
+              }}>
+                Data berhasil diisi otomatis
+              </div>
+            </div>
+            <button onClick={() => {
+              setSelectedMedia(null)
+              setTitleData({ title: '', slug: '', synopsis: '', genres: [], cover_url: '' })
+              setFormats([])
+            }} style={{
+              marginLeft: 'auto', background: 'none', border: 'none',
+              cursor: 'pointer', color: '#6b7280', fontSize: '1.1rem',
+            }}>
+              ×
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Form */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+
+        {/* Cover Preview */}
+        {titleData.cover_url && (
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+            <img
+              src={titleData.cover_url}
+              alt="cover"
+              style={{
+                width: '80px', height: '110px',
+                objectFit: 'cover', borderRadius: '8px',
+                border: '1px solid rgba(255,255,255,0.1)',
+              }}
+            />
+            <div style={{ flex: 1 }}>
+              <label style={labelStyle}>Cover URL</label>
+              <input
+                name="cover_url"
+                value={titleData.cover_url}
+                onChange={handleTitleChange}
+                placeholder="https://..."
+                style={inputStyle}
+              />
+            </div>
+          </div>
+        )}
+
+        {!titleData.cover_url && (
+          <div>
+            <label style={labelStyle}>Cover URL (opsional)</label>
+            <input
+              name="cover_url"
+              value={titleData.cover_url}
+              onChange={handleTitleChange}
+              placeholder="Otomatis dari AniList, atau isi manual"
+              style={inputStyle}
+            />
+          </div>
+        )}
 
         {/* Judul */}
         <div>
           <label style={labelStyle}>Judul *</label>
-          <input name="title" value={title.title}
-            onChange={handleTitleChange} placeholder="contoh: Solo Leveling"
+          <input name="title" value={titleData.title}
+            onChange={handleTitleChange}
+            placeholder="contoh: Solo Leveling"
             style={inputStyle} />
         </div>
 
@@ -171,7 +479,7 @@ export default function AdminPage() {
           <label style={labelStyle}>
             Slug * <span style={{ color: '#4b5563' }}>(auto-generated)</span>
           </label>
-          <input name="slug" value={title.slug}
+          <input name="slug" value={titleData.slug}
             onChange={handleTitleChange}
             style={{ ...inputStyle, fontFamily: 'JetBrains Mono, monospace', fontSize: '0.85rem' }} />
         </div>
@@ -180,7 +488,7 @@ export default function AdminPage() {
         <div>
           <label style={labelStyle}>Genre</label>
           <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.6rem', flexWrap: 'wrap' }}>
-            {title.genres.map(g => (
+            {titleData.genres.map(g => (
               <span key={g} style={{
                 display: 'inline-flex', alignItems: 'center', gap: '5px',
                 padding: '4px 10px', borderRadius: '100px',
@@ -201,7 +509,7 @@ export default function AdminPage() {
               value={genreInput}
               onChange={e => setGenreInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && addGenre()}
-              placeholder="contoh: Action, lalu Enter"
+              placeholder="Tambah genre, lalu Enter"
               style={{ ...inputStyle, flex: 1 }}
             />
             <button onClick={addGenre} style={{
@@ -218,9 +526,9 @@ export default function AdminPage() {
         {/* Synopsis */}
         <div>
           <label style={labelStyle}>Sinopsis</label>
-          <textarea name="synopsis" value={title.synopsis}
-            onChange={handleTitleChange} rows={3}
-            placeholder="Ringkasan cerita singkat..."
+          <textarea name="synopsis" value={titleData.synopsis}
+            onChange={handleTitleChange} rows={4}
+            placeholder="Otomatis dari AniList, atau isi manual..."
             style={{ ...inputStyle, resize: 'none' }} />
         </div>
 
@@ -244,7 +552,6 @@ export default function AdminPage() {
             ))}
           </div>
 
-          {/* Form per format yang dipilih */}
           {FORMAT_OPTIONS.filter(isFormatEnabled).map(type => (
             <div key={type} style={{
               background: '#0f1420',
@@ -254,8 +561,7 @@ export default function AdminPage() {
             }}>
               <div style={{
                 fontFamily: 'Syne, sans-serif', fontWeight: 700,
-                fontSize: '0.9rem', marginBottom: '1rem',
-                color: '#e8eaf0',
+                fontSize: '0.9rem', marginBottom: '1rem', color: '#e8eaf0',
               }}>
                 {FORMAT_LABELS[type]}
               </div>
