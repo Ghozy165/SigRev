@@ -280,12 +280,12 @@ body > * { position: relative; z-index: 1; }
 }
 
 /* Mobile searchbox — hidden on desktop */
-.mobile-search {
+/* .mobile-search {
   display: none;
   padding: 0.8rem 1.5rem;
   background: rgba(8,11,18,0.95);
   border-bottom: 1px solid rgba(255,255,255,0.06);
-}
+} */
 
 @media (max-width: 1023px) {
   .mobile-search { display: block; }

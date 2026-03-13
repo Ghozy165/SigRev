@@ -1,13 +1,10 @@
 'use client'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import Link from 'next/link'
 
 const FORMAT_LABELS = {
-  novel: 'Novel',
-  manhwa: 'Manhwa',
-  manhua: 'Manhua',
-  manga: 'Manga',
-  anime: 'Anime',
+  novel: 'Novel', manhwa: 'Manhwa',
+  manhua: 'Manhua', manga: 'Manga', anime: 'Anime',
 }
 
 const FORMAT_COLORS = {
@@ -27,35 +24,54 @@ const coverColors = [
   'linear-gradient(135deg, #0f1f1f 0%, #134e4a 100%)',
 ]
 
+const ITEMS_PER_PAGE = 8
+
 export default function ExploreClient({ titles }) {
   const [activeType, setActiveType] = useState('all')
   const [sortBy, setSortBy] = useState('latest')
+  const [page, setPage] = useState(1)
 
   const types = ['all', 'novel', 'manhwa', 'manhua', 'manga', 'anime']
 
-  // Filter berdasarkan tipe
-  const filtered = titles.filter(title => {
-    if (activeType === 'all') return true
-    return title.formats?.some(f => f.type === activeType && f.published)
-  })
+  // Filter & sort
+  const sorted = useMemo(() => {
+    const filtered = titles.filter(title => {
+      if (activeType === 'all') return true
+      return title.formats?.some(f => f.type === activeType && f.published)
+    })
 
-  // Sort
-  const sorted = [...filtered].sort((a, b) => {
-    if (sortBy === 'latest') {
-      return new Date(b.created_at) - new Date(a.created_at)
-    }
-    if (sortBy === 'rating') {
-      const ratingA = a.formats?.[0]?.rating_admin || 0
-      const ratingB = b.formats?.[0]?.rating_admin || 0
-      return ratingB - ratingA
-    }
-    if (sortBy === 'comments') {
-      const commA = a.formats?.reduce((sum, f) => sum + (f.comment_count || 0), 0) || 0
-      const commB = b.formats?.reduce((sum, f) => sum + (f.comment_count || 0), 0) || 0
-      return commB - commA
-    }
-    return 0
-  })
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'latest') {
+        return new Date(b.created_at) - new Date(a.created_at)
+      }
+      if (sortBy === 'rating') {
+        const ratingA = Math.max(...(a.formats?.map(f => f.rating_admin || 0) || [0]))
+        const ratingB = Math.max(...(b.formats?.map(f => f.rating_admin || 0) || [0]))
+        return ratingB - ratingA
+      }
+      if (sortBy === 'comments') {
+        const commA = a.formats?.reduce((sum, f) => sum + (f.comment_count || 0), 0) || 0
+        const commB = b.formats?.reduce((sum, f) => sum + (f.comment_count || 0), 0) || 0
+        return commB - commA
+      }
+      return 0
+    })
+  }, [titles, activeType, sortBy])
+
+  // Pagination
+  const totalPages = Math.ceil(sorted.length / ITEMS_PER_PAGE)
+  const paginated = sorted.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE)
+
+  // Reset ke page 1 saat filter berubah
+  const handleTypeChange = (type) => {
+    setActiveType(type)
+    setPage(1)
+  }
+
+  const handleSortChange = (sort) => {
+    setSortBy(sort)
+    setPage(1)
+  }
 
   return (
     <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '3rem 2.5rem' }}>
@@ -97,21 +113,26 @@ export default function ExploreClient({ titles }) {
         justifyContent: 'space-between', flexWrap: 'wrap',
         gap: '1rem', marginBottom: '2rem',
       }}>
-
-        {/* Type Filter */}
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           {types.map(type => (
             <button
               key={type}
-              onClick={() => setActiveType(type)}
+              onClick={() => handleTypeChange(type)}
               style={{
                 padding: '6px 16px', borderRadius: '100px',
-                border: `1px solid ${activeType === type ? '#6366f1' : 'rgba(255,255,255,0.1)'}`,
-                background: activeType === type ? '#6366f1' : 'transparent',
-                color: activeType === type ? 'white' : '#6b7280',
+                border: `1px solid ${activeType === type
+                  ? (type === 'all' ? '#6366f1' : FORMAT_COLORS[type]?.border)
+                  : 'rgba(255,255,255,0.1)'}`,
+                background: activeType === type
+                  ? (type === 'all' ? '#6366f1' : FORMAT_COLORS[type]?.bg)
+                  : 'transparent',
+                color: activeType === type
+                  ? (type === 'all' ? 'white' : FORMAT_COLORS[type]?.color)
+                  : '#6b7280',
                 fontFamily: 'Outfit, sans-serif', fontSize: '0.82rem',
                 fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s',
-                boxShadow: activeType === type ? '0 0 15px rgba(99,102,241,0.3)' : 'none',
+                boxShadow: activeType === type && type === 'all'
+                  ? '0 0 15px rgba(99,102,241,0.3)' : 'none',
               }}
             >
               {type === 'all' ? 'Semua' : FORMAT_LABELS[type]}
@@ -119,10 +140,9 @@ export default function ExploreClient({ titles }) {
           ))}
         </div>
 
-        {/* Sort */}
         <select
           value={sortBy}
-          onChange={e => setSortBy(e.target.value)}
+          onChange={e => handleSortChange(e.target.value)}
           style={{
             background: '#0f1420',
             border: '1px solid rgba(255,255,255,0.1)',
@@ -148,11 +168,115 @@ export default function ExploreClient({ titles }) {
           <Link href="/admin" style={{ color: '#6366f1' }}>Tambah sekarang!</Link>
         </div>
       ) : (
-        <div className="cards-grid">
-          {sorted.map((title, i) => (
-            <TitleCard key={title.id} title={title} index={i} />
-          ))}
-        </div>
+        <>
+          <div className="cards-grid">
+            {paginated.map((title, i) => (
+              <TitleCard
+                key={title.id}
+                title={title}
+                index={(page - 1) * ITEMS_PER_PAGE + i}
+              />
+            ))}
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div style={{
+              display: 'flex', alignItems: 'center',
+              justifyContent: 'center', gap: '0.5rem',
+              marginTop: '3rem', flexWrap: 'wrap',
+            }}>
+              {/* Prev */}
+              <button
+                onClick={() => { setPage(p => p - 1); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+                disabled={page === 1}
+                style={{
+                  padding: '8px 14px', borderRadius: '8px', cursor: page === 1 ? 'not-allowed' : 'pointer',
+                  background: 'transparent',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  color: page === 1 ? '#374151' : '#9ca3af',
+                  fontFamily: 'Outfit, sans-serif', fontSize: '0.82rem',
+                  display: 'flex', alignItems: 'center', gap: '4px',
+                  transition: 'all 0.15s',
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="15 18 9 12 15 6"/>
+                </svg>
+                Sebelumnya
+              </button>
+
+              {/* Page numbers */}
+              {Array.from({ length: totalPages }, (_, i) => i + 1)
+                .filter(p => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
+                .reduce((acc, p, idx, arr) => {
+                  if (idx > 0 && p - arr[idx - 1] > 1) acc.push('...')
+                  acc.push(p)
+                  return acc
+                }, [])
+                .map((p, i) => p === '...' ? (
+                  <span key={`dot-${i}`} style={{
+                    padding: '8px 4px', color: '#4b5563',
+                    fontFamily: 'JetBrains Mono, monospace', fontSize: '0.8rem',
+                  }}>
+                    ...
+                  </span>
+                ) : (
+                  <button
+                    key={p}
+                    onClick={() => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+                    style={{
+                      width: '36px', height: '36px', borderRadius: '8px',
+                      cursor: 'pointer', border: 'none',
+                      background: page === p ? '#6366f1' : 'transparent',
+                      color: page === p ? 'white' : '#6b7280',
+                      fontFamily: 'JetBrains Mono, monospace', fontSize: '0.82rem',
+                      fontWeight: page === p ? 700 : 400,
+                      boxShadow: page === p ? '0 0 15px rgba(99,102,241,0.3)' : 'none',
+                      transition: 'all 0.15s',
+                      outline: '1px solid',
+                      outlineColor: page === p ? '#6366f1' : 'rgba(255,255,255,0.08)',
+                    }}
+                  >
+                    {p}
+                  </button>
+                ))
+              }
+
+              {/* Next */}
+              <button
+                onClick={() => { setPage(p => p + 1); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+                disabled={page === totalPages}
+                style={{
+                  padding: '8px 14px', borderRadius: '8px',
+                  cursor: page === totalPages ? 'not-allowed' : 'pointer',
+                  background: 'transparent',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  color: page === totalPages ? '#374151' : '#9ca3af',
+                  fontFamily: 'Outfit, sans-serif', fontSize: '0.82rem',
+                  display: 'flex', alignItems: 'center', gap: '4px',
+                  transition: 'all 0.15s',
+                }}
+              >
+                Selanjutnya
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </button>
+            </div>
+          )}
+
+          {/* Info halaman */}
+          {totalPages > 1 && (
+            <div style={{
+              textAlign: 'center', marginTop: '1rem',
+              fontFamily: 'JetBrains Mono, monospace',
+              fontSize: '0.65rem', color: '#4b5563',
+            }}>
+              Halaman {page} dari {totalPages} · {sorted.length} judul
+            </div>
+          )}
+        </>
       )}
     </main>
   )
@@ -161,17 +285,10 @@ export default function ExploreClient({ titles }) {
 function TitleCard({ title, index }) {
   const color = coverColors[index % coverColors.length]
   const publishedFormats = title.formats?.filter(f => f.published) || []
-
-  // Ambil rating admin tertinggi dari semua format
   const bestFormat = publishedFormats.reduce((best, f) =>
     (f.rating_admin || 0) > (best?.rating_admin || 0) ? f : best, null)
-
-  const stars = bestFormat
-    ? '★'.repeat(Math.round(bestFormat.rating_admin)) +
-      '☆'.repeat(5 - Math.round(bestFormat.rating_admin))
-    : '☆☆☆☆☆'
-
-  const totalComments = publishedFormats.reduce((sum, f) => sum + (f.comment_count || 0), 0)
+  const totalComments = publishedFormats.reduce((sum, f) =>
+    sum + (f.comment_count || 0), 0)
 
   return (
     <Link href={`/title/${title.slug}`} style={{ textDecoration: 'none' }}>
@@ -181,6 +298,7 @@ function TitleCard({ title, index }) {
           border: '1px solid rgba(255,255,255,0.06)',
           borderRadius: '14px', overflow: 'hidden',
           cursor: 'pointer', transition: 'all 0.25s',
+          height: '100%',
         }}
         onMouseEnter={e => {
           e.currentTarget.style.transform = 'translateY(-3px)'
@@ -203,8 +321,6 @@ function TitleCard({ title, index }) {
             position: 'absolute', inset: 0,
             background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 60%)',
           }} />
-
-          {/* Format badges */}
           <div style={{
             position: 'relative', zIndex: 1,
             display: 'flex', gap: '4px', flexWrap: 'wrap',
@@ -223,8 +339,6 @@ function TitleCard({ title, index }) {
               )
             })}
           </div>
-
-          {/* Best rating badge */}
           {bestFormat && (
             <div style={{
               position: 'absolute', top: '10px', right: '10px', zIndex: 1,
@@ -241,22 +355,16 @@ function TitleCard({ title, index }) {
 
         {/* Body */}
         <div style={{ padding: '1rem' }}>
-
-          {/* Genre tags */}
           {title.genres?.length > 0 && (
-            <div style={{ marginBottom: '0.5rem', display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-              {title.genres.slice(0, 2).map(g => (
-                <span key={g} style={{
-                  fontFamily: 'JetBrains Mono, monospace',
-                  fontSize: '0.6rem', color: '#4b5563',
-                  textTransform: 'uppercase', letterSpacing: '0.5px',
-                }}>
-                  {g}{title.genres.indexOf(g) < Math.min(title.genres.length, 2) - 1 ? ' ·' : ''}
-                </span>
-              ))}
+            <div style={{ marginBottom: '0.4rem' }}>
+              <span style={{
+                fontFamily: 'JetBrains Mono, monospace',
+                fontSize: '0.6rem', color: '#4b5563', textTransform: 'uppercase',
+              }}>
+                {title.genres.slice(0, 2).join(' · ')}
+              </span>
             </div>
           )}
-
           <div style={{
             fontFamily: 'Syne, sans-serif', fontWeight: 700,
             fontSize: '1rem', lineHeight: 1.3,
@@ -264,13 +372,10 @@ function TitleCard({ title, index }) {
           }}>
             {title.title}
           </div>
-
-          {/* Footer */}
           <div style={{
             display: 'flex', alignItems: 'center',
             justifyContent: 'space-between',
           }}>
-            {/* Rating per format */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
               {publishedFormats.slice(0, 2).map(f => (
                 <div key={f.type} style={{
@@ -278,13 +383,13 @@ function TitleCard({ title, index }) {
                 }}>
                   <span style={{
                     fontFamily: 'JetBrains Mono, monospace',
-                    fontSize: '0.6rem',
-                    color: FORMAT_COLORS[f.type].color,
+                    fontSize: '0.6rem', color: FORMAT_COLORS[f.type].color,
                   }}>
                     {FORMAT_LABELS[f.type]}
                   </span>
                   <span style={{ color: '#f59e0b', fontSize: '0.65rem' }}>
-                    {'★'.repeat(Math.round(f.rating_admin || 0))}{'☆'.repeat(5 - Math.round(f.rating_admin || 0))}
+                    {'★'.repeat(Math.round(f.rating_admin || 0))}
+                    {'☆'.repeat(5 - Math.round(f.rating_admin || 0))}
                   </span>
                   <span style={{
                     fontFamily: 'JetBrains Mono, monospace',
@@ -300,15 +405,14 @@ function TitleCard({ title, index }) {
                 </span>
               )}
             </div>
-
-            {/* Comment count */}
             <div style={{
               display: 'flex', alignItems: 'center', gap: '4px',
               background: 'rgba(255,255,255,0.04)',
               border: '1px solid rgba(255,255,255,0.06)',
               borderRadius: '6px', padding: '4px 8px',
             }}>
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
+                stroke="#6b7280" strokeWidth="2">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
               </svg>
               <span style={{

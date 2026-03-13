@@ -1,5 +1,4 @@
 import { supabase } from '@/lib/supabase'
-import Link from 'next/link'
 import ExploreClient from '@/components/ExploreClient'
 
 export default async function ExplorePage() {
