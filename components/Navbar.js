@@ -96,7 +96,7 @@ export default function Navbar() {
 
           <Show when="signed-in">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-              {isAdmin && (
+              {/* {isAdmin && (
                 <Link href="/admin" style={{
                   background: 'rgba(99,102,241,0.15)',
                   border: '1px solid rgba(99,102,241,0.3)',
@@ -106,7 +106,29 @@ export default function Navbar() {
                 }}>
                   + Tambah Review
                 </Link>
-              )}
+              )} */}
+              {isAdmin && (
+  <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+    <Link href="/admin/manage" style={{
+      background: 'transparent',
+      border: '1px solid rgba(99,102,241,0.3)',
+      color: '#a5b4fc', padding: '7px 14px',
+      borderRadius: '8px', fontSize: '0.82rem',
+      fontWeight: 600, textDecoration: 'none',
+    }}>
+      Kelola
+    </Link>
+    <Link href="/admin" style={{
+      background: 'rgba(99,102,241,0.15)',
+      border: '1px solid rgba(99,102,241,0.3)',
+      color: '#a5b4fc', padding: '7px 14px',
+      borderRadius: '8px', fontSize: '0.82rem',
+      fontWeight: 600, textDecoration: 'none',
+    }}>
+      + Tambah Review
+    </Link>
+  </div>
+)}
               <UserButton />
             </div>
           </Show>
@@ -147,7 +169,7 @@ export default function Navbar() {
         </div>
 
         <Show when="signed-in">
-          {isAdmin && (
+          {/* {isAdmin && (
             <Link href="/admin" onClick={() => setMenuOpen(false)} style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: 'rgba(99,102,241,0.15)',
@@ -157,7 +179,29 @@ export default function Navbar() {
             }}>
               + Tambah Review
             </Link>
-          )}
+          )} */}
+          {isAdmin && (
+  <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+    <Link href="/admin/manage" style={{
+      background: 'transparent',
+      border: '1px solid rgba(99,102,241,0.3)',
+      color: '#a5b4fc', padding: '7px 14px',
+      borderRadius: '8px', fontSize: '0.82rem',
+      fontWeight: 600, textDecoration: 'none',
+    }}>
+      Kelola
+    </Link>
+    <Link href="/admin" style={{
+      background: 'rgba(99,102,241,0.15)',
+      border: '1px solid rgba(99,102,241,0.3)',
+      color: '#a5b4fc', padding: '7px 14px',
+      borderRadius: '8px', fontSize: '0.82rem',
+      fontWeight: 600, textDecoration: 'none',
+    }}>
+      + Tambah Review
+    </Link>
+  </div>
+)}
         </Show>
 
         <Show when="signed-out">

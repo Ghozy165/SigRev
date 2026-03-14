@@ -12,13 +12,23 @@ export default async function TitlePage({ params }) {
       formats (
         id, type, review_body, rating_admin,
         rating_user_avg, rating_user_count,
-        comment_count, published, created_at
+        comment_count, published, created_at,
+        anilist_id, anilist_score, status,
+        episodes, chapters, author, studio, year
       )
     `)
     .eq('slug', slug)
     .single()
 
   if (!title) notFound()
+
+    // Deduplikasi format berdasarkan type
+  const seen = new Set()
+  const uniqueFormats = (title.formats || []).filter(f => {
+    if (seen.has(f.type)) return false
+    seen.add(f.type)
+    return true
+  })
 
   const publishedFormats = title.formats
     ?.filter(f => f.published)
