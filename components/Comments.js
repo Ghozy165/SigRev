@@ -2,9 +2,11 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Show, SignInButton, useUser } from '@clerk/nextjs'
+import { useRole } from '@/lib/useRole'
 
 export default function Comments({ formatId }) {
   const { user } = useUser()
+  const { isAdmin } = useRole()
   const [comments, setComments] = useState([])
   const [newComment, setNewComment] = useState('')
   const [loading, setLoading] = useState(false)
@@ -40,7 +42,6 @@ export default function Comments({ formatId }) {
     }
   }
 
-  // Susun komentar jadi tree structure
   const buildTree = (comments) => {
     const map = {}
     const roots = []
@@ -152,6 +153,7 @@ export default function Comments({ formatId }) {
             comment={comment}
             formatId={formatId}
             user={user}
+            isAdmin={isAdmin}
             onRefresh={getComments}
             formatDate={formatDate}
             depth={0}
@@ -162,12 +164,19 @@ export default function Comments({ formatId }) {
   )
 }
 
-// Komponen satu node komentar (rekursif)
-function CommentNode({ comment, formatId, user, onRefresh, formatDate, depth }) {
+function CommentNode({ comment, formatId, user, isAdmin, onRefresh, formatDate, depth }) {
   const [showReplyForm, setShowReplyForm] = useState(false)
   const [replyText, setReplyText] = useState('')
   const [loading, setLoading] = useState(false)
   const [showChildren, setShowChildren] = useState(true)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editText, setEditText] = useState(comment.content)
+  const [editLoading, setEditLoading] = useState(false)
+  const [deleteLoading, setDeleteLoading] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  // Cek apakah user boleh edit/hapus
+  const canEdit = user && (isAdmin || user.id === comment.user_id)
 
   const handleReply = async () => {
     if (!replyText.trim() || !user) return
@@ -188,6 +197,36 @@ function CommentNode({ comment, formatId, user, onRefresh, formatDate, depth }) 
     }
   }
 
+  const handleEdit = async () => {
+    if (!editText.trim()) return
+    setEditLoading(true)
+    const { error } = await supabase
+      .from('comments')
+      .update({ content: editText.trim() })
+      .eq('id', comment.id)
+    setEditLoading(false)
+    if (!error) {
+      setIsEditing(false)
+      onRefresh()
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!confirmDelete) {
+      setConfirmDelete(true)
+      return
+    }
+    setDeleteLoading(true)
+    const { error } = await supabase
+      .from('comments')
+      .delete()
+      .eq('id', comment.id)
+    setDeleteLoading(false)
+    if (!error) {
+      onRefresh()
+    }
+  }
+
   const indentColor = [
     'rgba(99,102,241,0.5)',
     'rgba(139,92,246,0.4)',
@@ -196,10 +235,7 @@ function CommentNode({ comment, formatId, user, onRefresh, formatDate, depth }) 
   ][Math.min(depth, 3)]
 
   return (
-    <div style={{
-      display: 'flex', gap: '0', position: 'relative',
-    }}>
-      {/* Indent line */}
+    <div style={{ display: 'flex', gap: '0', position: 'relative' }}>
       {depth > 0 && (
         <div style={{
           width: '2px', minWidth: '2px',
@@ -212,7 +248,6 @@ function CommentNode({ comment, formatId, user, onRefresh, formatDate, depth }) 
       )}
 
       <div style={{ flex: 1 }}>
-        {/* Komentar */}
         <div style={{
           background: depth === 0 ? '#0f1420' : 'rgba(255,255,255,0.02)',
           border: `1px solid ${depth === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.04)'}`,
@@ -226,9 +261,7 @@ function CommentNode({ comment, formatId, user, onRefresh, formatDate, depth }) 
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
               <Avatar name={comment.user_name || 'U'} size={22} />
-              <span style={{
-                fontSize: '0.82rem', fontWeight: 600, color: '#e8eaf0',
-              }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#e8eaf0' }}>
                 {comment.user_name || 'User'}
               </span>
               {depth > 0 && (
@@ -241,6 +274,15 @@ function CommentNode({ comment, formatId, user, onRefresh, formatDate, depth }) 
                   reply
                 </span>
               )}
+              {/* Badge edited */}
+              {comment.updated_at && comment.updated_at !== comment.created_at && (
+                <span style={{
+                  fontFamily: 'JetBrains Mono, monospace',
+                  fontSize: '0.58rem', color: '#4b5563',
+                }}>
+                  (diedit)
+                </span>
+              )}
             </div>
             <span style={{
               fontFamily: 'JetBrains Mono, monospace',
@@ -250,55 +292,141 @@ function CommentNode({ comment, formatId, user, onRefresh, formatDate, depth }) 
             </span>
           </div>
 
-          {/* Isi komentar */}
-          <p style={{
-            fontSize: '0.88rem', color: '#d1d5db',
-            lineHeight: 1.6, marginBottom: '0.6rem',
-          }}>
-            {comment.content}
-          </p>
+          {/* Isi komentar atau form edit */}
+          {isEditing ? (
+            <div style={{ marginBottom: '0.6rem' }}>
+              <textarea
+                value={editText}
+                onChange={e => setEditText(e.target.value)}
+                rows={2}
+                autoFocus
+                style={{
+                  width: '100%', background: '#0a0e1a',
+                  border: '1px solid rgba(99,102,241,0.3)',
+                  borderRadius: '8px', padding: '8px 12px',
+                  color: '#e8eaf0', fontFamily: 'Outfit, sans-serif',
+                  fontSize: '0.85rem', outline: 'none', resize: 'none',
+                }}
+              />
+              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.4rem' }}>
+                <button onClick={handleEdit} disabled={editLoading} style={{
+                  padding: '5px 14px',
+                  background: editLoading ? '#1f2937' : '#6366f1',
+                  color: editLoading ? '#4b5563' : 'white',
+                  border: 'none', borderRadius: '6px', cursor: 'pointer',
+                  fontFamily: 'Outfit, sans-serif', fontSize: '0.78rem', fontWeight: 600,
+                }}>
+                  {editLoading ? '...' : 'Simpan'}
+                </button>
+                <button onClick={() => { setIsEditing(false); setEditText(comment.content) }} style={{
+                  padding: '5px 12px', background: 'transparent',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '6px', cursor: 'pointer',
+                  color: '#6b7280', fontFamily: 'Outfit, sans-serif', fontSize: '0.78rem',
+                }}>
+                  Batal
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p style={{
+              fontSize: '0.88rem', color: '#d1d5db',
+              lineHeight: 1.6, marginBottom: '0.6rem',
+            }}>
+              {comment.content}
+            </p>
+          )}
 
           {/* Tombol aksi */}
-          <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center' }}>
-            {user && (
-              <button
-                onClick={() => setShowReplyForm(!showReplyForm)}
-                style={{
+          {!isEditing && (
+            <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              {/* Balas */}
+              {user && (
+                <button onClick={() => setShowReplyForm(!showReplyForm)} style={{
                   background: 'none', border: 'none', cursor: 'pointer',
                   fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem',
                   color: showReplyForm ? '#6366f1' : '#6b7280',
                   display: 'flex', alignItems: 'center', gap: '4px',
                   padding: 0, transition: 'color 0.15s',
-                }}
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" strokeWidth="2">
-                  <polyline points="9 17 4 12 9 7"/>
-                  <path d="M20 18v-2a4 4 0 0 0-4-4H4"/>
-                </svg>
-                {showReplyForm ? 'Batal' : 'Balas'}
-              </button>
-            )}
+                }}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="2">
+                    <polyline points="9 17 4 12 9 7"/>
+                    <path d="M20 18v-2a4 4 0 0 0-4-4H4"/>
+                  </svg>
+                  {showReplyForm ? 'Batal' : 'Balas'}
+                </button>
+              )}
 
-            {comment.children?.length > 0 && (
-              <button
-                onClick={() => setShowChildren(!showChildren)}
-                style={{
+              {/* Edit — hanya owner atau admin */}
+              {canEdit && (
+                <button onClick={() => setIsEditing(true)} style={{
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem',
+                  color: '#6b7280', padding: 0, transition: 'color 0.15s',
+                  display: 'flex', alignItems: 'center', gap: '4px',
+                }}>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                  </svg>
+                  Edit
+                </button>
+              )}
+
+              {/* Hapus — hanya owner atau admin */}
+              {canEdit && (
+                <button
+                  onClick={handleDelete}
+                  disabled={deleteLoading}
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer',
+                    fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem',
+                    color: confirmDelete ? '#fca5a5' : '#6b7280',
+                    padding: 0, transition: 'color 0.15s',
+                    display: 'flex', alignItems: 'center', gap: '4px',
+                  }}
+                >
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6M14 11v6"/>
+                  </svg>
+                  {deleteLoading ? '...' : confirmDelete ? 'Yakin hapus?' : 'Hapus'}
+                </button>
+              )}
+
+              {/* Batal konfirmasi hapus */}
+              {confirmDelete && (
+                <button onClick={() => setConfirmDelete(false)} style={{
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem',
+                  color: '#6b7280', padding: 0,
+                }}>
+                  Batal
+                </button>
+              )}
+
+              {/* Sembunyikan reply */}
+              {comment.children?.length > 0 && (
+                <button onClick={() => setShowChildren(!showChildren)} style={{
                   background: 'none', border: 'none', cursor: 'pointer',
                   fontFamily: 'JetBrains Mono, monospace', fontSize: '0.68rem',
                   color: '#6b7280', padding: 0,
                   display: 'flex', alignItems: 'center', gap: '4px',
-                }}
-              >
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" strokeWidth="2.5"
-                  style={{ transform: showChildren ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
-                  <polyline points="6 9 12 15 18 9"/>
-                </svg>
-                {showChildren ? 'Sembunyikan' : `${comment.children.length} balasan`}
-              </button>
-            )}
-          </div>
+                }}>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="2.5"
+                    style={{ transform: showChildren ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                  {showChildren ? 'Sembunyikan' : `${comment.children.length} balasan`}
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Form reply */}
@@ -334,37 +462,28 @@ function CommentNode({ comment, formatId, user, onRefresh, formatDate, depth }) 
               }}
             />
             <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-              <button
-                onClick={handleReply}
-                disabled={loading || !replyText.trim()}
-                style={{
-                  padding: '7px 16px',
-                  background: loading || !replyText.trim() ? '#1f2937' : '#6366f1',
-                  color: loading || !replyText.trim() ? '#4b5563' : 'white',
-                  border: 'none', borderRadius: '7px', cursor: 'pointer',
-                  fontFamily: 'Outfit, sans-serif',
-                  fontSize: '0.8rem', fontWeight: 600,
-                }}
-              >
+              <button onClick={handleReply} disabled={loading || !replyText.trim()} style={{
+                padding: '7px 16px',
+                background: loading || !replyText.trim() ? '#1f2937' : '#6366f1',
+                color: loading || !replyText.trim() ? '#4b5563' : 'white',
+                border: 'none', borderRadius: '7px', cursor: 'pointer',
+                fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', fontWeight: 600,
+              }}>
                 {loading ? 'Mengirim...' : 'Kirim Balasan'}
               </button>
-              <button
-                onClick={() => { setShowReplyForm(false); setReplyText('') }}
-                style={{
-                  padding: '7px 14px', background: 'transparent',
-                  border: '1px solid rgba(255,255,255,0.08)',
-                  borderRadius: '7px', cursor: 'pointer',
-                  color: '#6b7280', fontFamily: 'Outfit, sans-serif',
-                  fontSize: '0.8rem',
-                }}
-              >
+              <button onClick={() => { setShowReplyForm(false); setReplyText('') }} style={{
+                padding: '7px 14px', background: 'transparent',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '7px', cursor: 'pointer',
+                color: '#6b7280', fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem',
+              }}>
                 Batal
               </button>
             </div>
           </div>
         )}
 
-        {/* Children — rekursif */}
+        {/* Children */}
         {showChildren && comment.children?.length > 0 && (
           <div style={{
             marginTop: '0.6rem',
@@ -376,6 +495,7 @@ function CommentNode({ comment, formatId, user, onRefresh, formatDate, depth }) 
                 comment={child}
                 formatId={formatId}
                 user={user}
+                isAdmin={isAdmin}
                 onRefresh={onRefresh}
                 formatDate={formatDate}
                 depth={depth + 1}
@@ -388,7 +508,6 @@ function CommentNode({ comment, formatId, user, onRefresh, formatDate, depth }) 
   )
 }
 
-// Komponen avatar
 function Avatar({ name, src, size = 28 }) {
   if (src) return (
     <img src={src} alt={name}
