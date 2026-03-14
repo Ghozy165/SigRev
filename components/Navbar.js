@@ -43,7 +43,7 @@ export default function Navbar() {
           WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
           textDecoration: 'none',
         }}>
-          inkdrop
+          siegrev
         </Link>
 
         <div className="nav-tabs">
@@ -129,7 +129,21 @@ export default function Navbar() {
     </Link>
   </div>
 )}
-              <UserButton />
+              {/* <UserButton /> */}
+              <UserButton>
+  <UserButton.MenuItems>
+    <UserButton.Link
+      label="Riwayat Aktivitas"
+      labelIcon={
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="2">
+          <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg>
+      }
+      href="/profile"
+    />
+  </UserButton.MenuItems>
+</UserButton>
             </div>
           </Show>
 
